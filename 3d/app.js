@@ -730,22 +730,27 @@ function ringScreenRadius() {
 
 function placeRing(hIdx) {
   const h = handles[hIdx];
-  const s = handleScreenPos(h);
+  // measure from the part's REST spot: that is where a fresh drag starts
+  const s = project(h.rest.clone().applyMatrix4(headGroup.matrixWorld));
   const rr = ringScreenRadius();
-  const margin = rr + 30;
-  const minY = margin + 76, maxY = H - margin;
-  const minX = margin, maxX = W - margin;
-  let pick = null;
-  for (let k = 0; k < 40; k++) {
-    const a = Math.random() * Math.PI * 2;
-    const d = rr * (2.1 + Math.random() * 1.5);
-    const x = s.x + Math.cos(a) * d;
-    const y = s.y + Math.sin(a) * d * 0.9;
-    if (x < minX || x > maxX || y < minY || y > maxY) continue;
-    pick = { x, y };
-    if (Math.random() < 0.5) break;
-  }
-  if (!pick) pick = { x: clamp(s.x + rr * 2.2, minX, maxX), y: clamp(s.y - rr * 2.0, minY, maxY) };
+  // a part can only be pulled MAX_PULL world units; keep the ring well inside that reach
+  const reach = project(new THREE.Vector3(MAX_PULL, 0, 0).applyMatrix4(headGroup.matrixWorld)).x
+              - project(new THREE.Vector3(0, 0, 0).applyMatrix4(headGroup.matrixWorld)).x;
+  const dMin = rr * 1.25, dMax = Math.max(dMin + 4, Math.min(rr * 1.6, reach * 0.72));
+  const tryPlace = (margin) => {
+    const minY = margin + 76, maxY = H - margin, minX = margin, maxX = W - margin;
+    const c = [];
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * Math.PI * 2 + Math.random() * 0.13;
+      const d = dMin + Math.random() * (dMax - dMin);
+      const x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d;
+      if (x < minX || x > maxX || y < minY || y > maxY) continue;
+      c.push({ x, y });
+    }
+    return c.length ? c[(Math.random() * c.length) | 0] : null;
+  };
+  const pick = tryPlace(rr + 14) || tryPlace(rr * 0.6) ||
+    { x: clamp(s.x + dMin, rr * 0.6, W - rr * 0.6), y: clamp(s.y - dMin, rr * 0.6 + 76, H - rr * 0.6) };
   state.ring = { h: hIdx, x: pick.x, y: pick.y, born: performance.now(), rr };
 }
 
@@ -975,10 +980,9 @@ function frame(now) {
     }
     updateTimer();
     if (state.ring) {
-      for (const h of handles) {
-        const s = handleScreenPos(h);
-        if (Math.hypot(s.x - state.ring.x, s.y - state.ring.y) < state.ring.rr * 1.05) { hitRing(h); break; }
-      }
+      const th = handles[state.ring.h];
+      const s = handleScreenPos(th);
+      if (Math.hypot(s.x - state.ring.x, s.y - state.ring.y) < state.ring.rr * 1.05) hitRing(th);
     }
   }
 
