@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F6E9DC">
+<title>وش مطاطي 3D — وش ولد مليان ماية</title>
+<meta name="description" content="لعبة: وش ولد ثلاثي الأبعاد مليان ماية. اسحبه من المناخير أو الخدود أو الودان وشوفه بيتمدد ويترعش ويرجع لوحده.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23F1C6A5'/><circle cx='36' cy='44' r='6' fill='%233B2A22'/><circle cx='64' cy='44' r='6' fill='%233B2A22'/><path d='M34 64 q16 12 32 0' stroke='%23A85B57' stroke-width='5' fill='none' stroke-linecap='round'/></svg>">
+<style>
+  :root{
+    --cream:#F8EDE2;
+    --ink:#3A2B2B;
+    --ink-soft:rgba(58,43,43,.62);
+    --coral:#FF6B6B;
+    --teal:#1FA79A;
+    --card:rgba(255,250,244,.93);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--cream)}
+  body{
+    font-family:"Cairo","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    -webkit-user-select:none;user-select:none;
+    touch-action:none;overscroll-behavior:none;
+  }
+  #c{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+  #c.dragging{cursor:grabbing}
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+
+  .hud{
+    position:fixed;top:0;left:0;right:0;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+    pointer-events:none;z-index:5;
+  }
+  .pill{
+    background:var(--card);
+    border-radius:18px;
+    padding:7px 13px;
+    box-shadow:0 6px 18px rgba(120,80,50,.13), inset 0 0 0 1.5px rgba(58,43,43,.07);
+    display:flex;align-items:baseline;gap:6px;
+    font-weight:700;font-size:13px;line-height:1;
+  }
+  .pill .k{font-size:11px;font-weight:600;color:var(--ink-soft)}
+  .pill .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .pill.timer .v{color:var(--teal)}
+  .pill.timer.low .v{color:var(--coral)}
+  .timerbar{position:fixed;top:0;left:0;height:4px;width:100%;background:rgba(58,43,43,.07);z-index:6}
+  .timerbar > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--teal),#7BD3C6);transition:background .3s}
+  .timerbar.low > i{background:linear-gradient(90deg,var(--coral),#FFA36B)}
+
+  .iconbtn{
+    position:fixed;z-index:7;width:44px;height:44px;border:0;border-radius:50%;
+    background:var(--card);color:var(--ink);font-size:19px;line-height:1;
+    box-shadow:0 6px 18px rgba(120,80,50,.14), inset 0 0 0 1.5px rgba(58,43,43,.07);
+    display:grid;place-items:center;cursor:pointer;font-family:inherit;
+  }
+  .iconbtn:active{transform:scale(.94)}
+  #mute{top:calc(env(safe-area-inset-top,0px) + 62px);left:16px}
+  #reset{top:calc(env(safe-area-inset-top,0px) + 62px);right:16px;font-size:14px;font-weight:700}
+
+  .sheet{
+    position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;
+    background:radial-gradient(circle at 50% 35%,rgba(248,237,226,.78),rgba(240,222,205,.94));
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .28s ease;
+  }
+  .sheet.on{opacity:1;pointer-events:auto}
+  .card{
+    width:min(420px,100%);background:var(--card);border-radius:26px;padding:26px 22px 22px;text-align:center;
+    box-shadow:0 22px 50px rgba(120,80,50,.2), inset 0 0 0 1.5px rgba(58,43,43,.06);
+    transform:translateY(10px) scale(.98);transition:transform .28s ease;
+  }
+  .sheet.on .card{transform:none}
+  .card h1{margin:0 0 6px;font-size:30px;letter-spacing:-.5px}
+  .card p{margin:0 auto 18px;font-size:15px;line-height:1.65;color:var(--ink-soft);max-width:32ch}
+  .card .big{font-size:56px;font-weight:800;line-height:1;margin:2px 0 2px;font-variant-numeric:tabular-nums}
+  .card .lbl{font-size:12px;font-weight:700;color:var(--ink-soft);letter-spacing:.4px;margin-bottom:14px}
+  .cta{
+    display:inline-block;border:0;cursor:pointer;background:var(--ink);color:#FFF6EC;font-family:inherit;
+    font-weight:800;font-size:17px;padding:14px 34px;border-radius:999px;
+    box-shadow:0 12px 24px rgba(58,43,43,.25);transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .cta:active{transform:translateY(2px) scale(.98);box-shadow:0 6px 14px rgba(58,43,43,.22)}
+  .hint{margin-top:14px;font-size:12px;color:var(--ink-soft);line-height:1.6}
+  .best-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;font-size:13px;font-weight:700;color:var(--ink-soft)}
+  .best-row b{color:var(--ink);font-size:15px}
+  .newbest{display:none;margin:0 0 12px;font-size:14px;font-weight:800;color:var(--coral)}
+  .newbest.on{display:block}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--cream);z-index:20;font-weight:700;color:var(--ink-soft);font-size:14px;transition:opacity .4s}
+  #boot.gone{opacity:0;pointer-events:none}
+  @media (max-height:560px){
+    .card h1{font-size:24px}.card p{font-size:13.5px;margin-bottom:12px}.card{padding:18px 16px 16px}
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="وش مطاطي 3D"></canvas>
+<canvas id="fx"></canvas>
+
+<div class="timerbar" id="timerbar"><i></i></div>
+
+<div class="hud">
+  <div class="pill"><span class="k">نقاط</span><span class="v" id="score">0</span></div>
+  <div class="pill timer" id="timerpill"><span class="k">وقت</span><span class="v" id="time">45</span></div>
+  <div class="pill"><span class="k">أحسن</span><span class="v" id="best">0</span></div>
+</div>
+
+<button class="iconbtn" id="mute" type="button" aria-label="الصوت">🔊</button>
+<button class="iconbtn" id="reset" type="button" aria-label="من الأول">إعادة</button>
+
+<div class="sheet on" id="intro">
+  <div class="card">
+    <h1>وش مطاطي 3D</h1>
+    <p>وش ولد مليان ماية. اسحبه من المناخير أو الخدود أو الودان، شوفه بيتمدد ويترعش ويرجع لوحده. الحق الدايرة اللي بتنوّر قبل ما الوقت يخلص.</p>
+    <button class="cta" id="start" type="button">يلا نلعب</button>
+    <div class="hint">45 ثانية · كل دايرة +1 · كل 3 دواير +2 ثانية</div>
+  </div>
+</div>
+
+<div class="sheet" id="over">
+  <div class="card">
+    <h1>خلص الوقت</h1>
+    <div class="newbest" id="newbest">أحسن نتيجة ليك لحد دلوقتي</div>
+    <div class="big" id="finalScore">0</div>
+    <div class="lbl">دايرة جبتها</div>
+    <div class="best-row">أحسن نتيجة: <b id="best2">0</b></div>
+    <button class="cta" id="again" type="button">العب تاني</button>
+    <div class="hint">أو اسحب الوش براحتك، مفيش وقت بيحاسبك.</div>
+  </div>
+</div>
+
+<div id="boot">بنجهّز الوش…</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
