@@ -755,8 +755,17 @@ function placeRing(hIdx) {
 }
 
 function newRing() {
-  let idx = Math.floor(Math.random() * handles.length);
-  if (state.ring && idx === state.ring.h) idx = (idx + 1 + Math.floor(Math.random() * (handles.length - 1))) % handles.length;
+  // only parts you can actually grab on screen (the ears sit off the edge on narrow phones)
+  const ok = [];
+  for (const h of handles) {
+    const s = project(h.rest.clone().applyMatrix4(headGroup.matrixWorld));
+    if (s.x >= 36 && s.x <= W - 36 && s.y >= 90 && s.y <= H - 50) ok.push(h.i);
+  }
+  const pool = ok.length ? ok : handles.map((h) => h.i);
+  let cand = pool.filter((i) => !(state.ring && i === state.ring.h) && i !== state.lastH);
+  if (!cand.length) cand = pool;
+  const idx = cand[Math.floor(Math.random() * cand.length)];
+  state.lastH = idx;
   placeRing(idx);
 }
 
